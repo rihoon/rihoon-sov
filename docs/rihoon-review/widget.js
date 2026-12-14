@@ -6,11 +6,37 @@
   const version = new URL(script.src).searchParams.get('v');
   const asset = file => { const url=new URL(file,base); if(version)url.searchParams.set('v',version); return url; };
   const mount = document.getElementById('rihoon-review');
-  if (!mount || !/^[a-z0-9-]+$/.test(mount.dataset.group || '')) return;
+  if (!mount) return;
+  const explicitGroup = mount.dataset.group || '';
+  const auto = !explicitGroup && mount.hasAttribute('data-product-no');
+  if (!auto && !/^[a-z0-9-]+$/.test(explicitGroup)) return;
   const style = document.createElement('link');
   style.rel = 'stylesheet'; style.href = asset('widget.css');
-  document.head.append(style);
-  mount.classList.add('rr');
+  const readyStyle = () => new Promise((resolve, reject) => {
+    style.addEventListener('load', resolve, {once:true});
+    style.addEventListener('error', reject, {once:true});
+    document.head.append(style);
+  });
+  const read = async file => {
+    const response = await fetch(asset(file), {credentials:'omit'});
+    if (!response.ok) throw Error(response.status);
+    return response.json();
+  };
+  function hideCremaList() {
+    const section = mount.closest('#prdReview');
+    if (!section) return;
+    const selector = 'div.crema-product-reviews, iframe[id^="crema-product-reviews-"]';
+    const hide = element => element.style.setProperty('display', 'none', 'important');
+    section.querySelectorAll(selector).forEach(hide);
+    // Crema can insert its list iframe after the replacement has loaded.
+    new MutationObserver(changes => {
+      for (const change of changes) for (const added of change.addedNodes) {
+        if (added.nodeType !== 1) continue;
+        if (added.matches(selector)) hide(added);
+        added.querySelectorAll(selector).forEach(hide);
+      }
+    }).observe(section, {childList:true, subtree:true});
+  }
   const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className=cls; if (text != null) n.textContent=text; return n; };
   const fmt = n => n.toLocaleString('ko-KR');
   const dateFormat = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -115,6 +141,32 @@
     function reset(){sorted=rows.filter(r=>year.value==='전체 연도'||String(r.year)===year.value).sort((a,b)=>(sort.value==='recommend'?recommendation(a,b):sort.value==='rating'?b.rating-a.rating:sort.value==='photo'?Number(!!b.photos.length)-Number(!!a.photos.length):0)||b.when-a.when||String(b.id).localeCompare(String(a.id))); list.replaceChildren();visible=0;if(!sorted.length)list.append(node('p','rr-empty','표시할 후기가 없어요.'));add();}
     sort.addEventListener('change',reset);year.addEventListener('change',reset);more.addEventListener('click',add);reset();
   }
-  mount.textContent='구매 후기를 불러오는 중입니다.';
-  fetch(asset(`data/${mount.dataset.group}.json`),{credentials:'omit'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(start).catch(()=>mount.replaceChildren(node('p','rr-empty','후기를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.')));
+  if (auto) {
+    (async () => {
+      const attribute = (mount.dataset.productNo || '').trim();
+      const query = new URL(location.href).searchParams.get('product_no') || '';
+      const canonical = location.pathname.match(/^\/product\/(?:[^/]+\/)?([1-9]\d*)(?:\/|$)/)?.[1] || '';
+      const number = [attribute, query, canonical].find(value => /^[1-9]\d*$/.test(value));
+      if (!number) return;
+      const groups = await read('data/groups-map.json');
+      if (!groups || !Object.hasOwn(groups, number)) return;
+      const group = groups[number];
+      if (typeof group !== 'string' || !/^[a-z0-9-]+$/.test(group)) return;
+      const data = await read(`data/${group}.json`);
+      if (!Array.isArray(data?.reviews) || !data.reviews.some(r => Number.isInteger(r?.rating) && r.rating >= 1 && r.rating <= 5 && typeof r.body === 'string' && r.body.trim())) return;
+      await readyStyle();
+      mount.classList.add('rr');
+      start(data);
+      hideCremaList();
+    })().catch(() => {
+      mount.classList.remove('rr');
+      mount.replaceChildren();
+      style.remove();
+    });
+  } else {
+    mount.classList.add('rr');
+    mount.textContent='구매 후기를 불러오는 중입니다.';
+    document.head.append(style);
+    read(`data/${explicitGroup}.json`).then(start).catch(() => mount.replaceChildren(node('p','rr-empty','후기를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.')));
+  }
 })();
