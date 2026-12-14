@@ -158,3 +158,5 @@
   .rr-summary { width: min(100%, 520px); gap: 28px; }
   .rr-photo { flex-basis: 88px; width: 88px; height: 88px; }
 }
+/* 카페24 모바일의 기존 후기 제목 숨김 규칙을 위젯 안에서만 상쇄합니다. */
+#rihoon-review.rr .rr-gallery h3{display:flex}
