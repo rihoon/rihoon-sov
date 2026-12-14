@@ -14,7 +14,7 @@
   const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className=cls; if (text != null) n.textContent=text; return n; };
   const fmt = n => n.toLocaleString('ko-KR');
   const stars = (rating, cls) => { const n = node('span', cls); const filled=Math.round(rating); n.append(node('span','','★'.repeat(filled)),node('span','rr-stars-empty','☆'.repeat(5-filled))); n.setAttribute('role','img'); n.setAttribute('aria-label', `5점 만점에 ${rating}점`); return n; };
-  const imageUrl = input => { try { const u = new URL(input); return u.protocol === 'https:' && /(^|\.)pstatic\.net$/.test(u.hostname) ? u.href : null; } catch { return null; } };
+  const imageUrl = input => { try { const u = new URL(input); return u.protocol === 'https:' && (/(^|\.)pstatic\.net$/.test(u.hostname) || /^assets\d*\.cre\.ma$/.test(u.hostname)) ? u.href : null; } catch { return null; } };
   function picture(url, label) {
     const link = node('a','rr-photo'); link.href=url; link.target='_blank'; link.rel='noopener noreferrer'; link.setAttribute('aria-label',label);
     const img=node('img'); img.alt=label; img.loading='lazy'; img.decoding='async'; img.referrerPolicy='no-referrer';
@@ -99,7 +99,7 @@
       }
       show(0); return media;
     }
-    function card(r){const article=node('article','rr-card'); const top=node('div','rr-cardtop'); const marks=node('div','rr-marks'); marks.append(node('span','rr-source',r.source==='cafe24'?'리훈 공식몰':'네이버 스마트스토어')); top.append(stars(r.rating,'rr-stars'),marks);
+    function card(r){const article=node('article','rr-card'); const top=node('div','rr-cardtop'); const marks=node('div','rr-marks'); marks.append(node('span','rr-source',r.source==='cafe24'?'리훈 자사몰':'네이버 스마트스토어')); top.append(stars(r.rating,'rr-stars'),marks);
       const meta=node('div','rr-meta'); const author=typeof r.author==='string'&&r.author.includes('*')?r.author:'구매자';
       const date=r.when?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul'}).format(r.when):'';
       meta.append(node('span','',author),node('span','',date)); if(r.year)meta.append(node('span','rr-year',`${r.year}년 제품 후기`)); article.append(top,meta);
