@@ -30,7 +30,6 @@
     const avg=rows.length?(rows.reduce((s,r)=>s+r.rating,0)/rows.length).toFixed(2):'0.00';
     const photos=rows.filter(r=>r.photos.length).sort((a,b)=>b.when-a.when);
     const heading=node('h2','rr-title','구매 후기'); const count=node('span','rr-count',fmt(rows.length)); heading.append(count);
-    const tip=node('p','rr-intro','같은 제품의 연도별 구매 후기를 모았어요. 후기마다 제품 연도를 표시합니다.');
     const note=data.preview_note?node('p','rr-notice',data.preview_note):null;
     const summary=node('div','rr-summary'); const score=node('div','rr-score');
     score.append(node('strong','rr-value',avg),node('span','rr-out',' / 5'),stars(Number(avg),'rr-stars'),node('span','rr-caption',`후기 ${fmt(rows.length)}개`)); summary.append(score);
@@ -47,15 +46,66 @@
     controls.append(year,sort);
     const list=node('div','rr-list'); const more=node('button','rr-more','후기 더 보기');more.type='button';
     const live=node('p','rr-sr');live.setAttribute('aria-live','polite');
-    mount.replaceChildren(heading,tip,...(note?[note]:[]),summary,gallery,controls,list,more,live);
-    let visible=0; let sorted=[];
-    function card(r){const article=node('article','rr-card'); const top=node('div','rr-cardtop'); const marks=node('div','rr-marks'); if(pinned.has(reviewKey(r)))marks.append(node('span','rr-pinned','추천')); marks.append(node('span','rr-source',r.source==='cafe24'?'리훈 공식몰':'네이버 스마트스토어')); top.append(stars(r.rating,'rr-stars'),marks);
+    mount.replaceChildren(heading,...(note?[note]:[]),summary,gallery,controls,list,more,live);
+    let visible=0; let sorted=[]; let bodyId=0;
+    function reviewBody(text){
+      const block=node('div','rr-body-block');
+      const body=node('p','rr-body',text); body.id=mount.id+'-body-'+(++bodyId);
+      const toggle=node('button','rr-body-toggle','더보기'); toggle.type='button'; toggle.hidden=true;
+      toggle.setAttribute('aria-controls',body.id); toggle.setAttribute('aria-expanded','false');
+      function change(){
+        const expanded=toggle.getAttribute('aria-expanded')!=='true';
+        body.classList.toggle('rr-body-clamped',!expanded);
+        toggle.setAttribute('aria-expanded',String(expanded)); toggle.textContent=expanded?'접기':'더보기';
+      }
+      toggle.addEventListener('click',change);
+      body.addEventListener('click',()=>{if(!toggle.hidden&&!window.getSelection()?.toString())change();});
+      block.append(body,toggle); return block;
+    }
+    function updateBodyClamps(){
+      for(const block of list.querySelectorAll('.rr-body-block')){
+        const body=block.firstElementChild, toggle=block.lastElementChild;
+        if(!body.clientWidth)continue;
+        const expanded=toggle.getAttribute('aria-expanded')==='true';
+        body.classList.add('rr-body-clamped');
+        const clipped=body.scrollHeight>body.clientHeight+1;
+        body.classList.toggle('rr-body-clamped',clipped&&!expanded);
+        block.classList.toggle('rr-body-can-toggle',clipped); toggle.hidden=!clipped;
+        if(!clipped&&expanded){toggle.setAttribute('aria-expanded','false');toggle.textContent='더보기';}
+      }
+    }
+    let listWidth;
+    if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
+      if(entry.contentRect.width!==listWidth){listWidth=entry.contentRect.width;updateBodyClamps();}
+    }).observe(list);
+    else window.addEventListener('resize',updateBodyClamps);
+    style.addEventListener('load',updateBodyClamps,{once:true});
+    document.fonts?.ready.then(updateBodyClamps);
+    function cardPhotos(urls){
+      const media=node('div','rr-media');
+      const perPage=4;
+      function show(offset){
+        const end=Math.min(offset+perPage,urls.length), remaining=urls.length-end;
+        const links=urls.slice(offset,end).map((url,i)=>picture(url,'후기 사진 '+(offset+i+1)+' 크게 보기'));
+        let advance;
+        if(remaining||offset){
+          const tile=node('div','rr-photo-stack'); tile.append(links.pop());
+          advance=node('button','rr-photo-next',remaining?'+'+remaining:'처음'); advance.type='button';
+          advance.setAttribute('aria-label',remaining?'남은 후기 사진 '+remaining+'장 보기':'첫 후기 사진으로 돌아가기');
+          advance.addEventListener('click',()=>show(remaining?end:0)?.focus());
+          tile.append(advance); links.push(tile);
+        }
+        media.replaceChildren(...links); media.scrollLeft=0; return advance;
+      }
+      show(0); return media;
+    }
+    function card(r){const article=node('article','rr-card'); const top=node('div','rr-cardtop'); const marks=node('div','rr-marks'); marks.append(node('span','rr-source',r.source==='cafe24'?'리훈 공식몰':'네이버 스마트스토어')); top.append(stars(r.rating,'rr-stars'),marks);
       const meta=node('div','rr-meta'); const author=typeof r.author==='string'&&r.author.includes('*')?r.author:'구매자';
       const date=r.when?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul'}).format(r.when):'';
       meta.append(node('span','',author),node('span','',date)); if(r.year)meta.append(node('span','rr-year',`${r.year}년 제품 후기`)); article.append(top,meta);
-      if(r.option)article.append(node('p','rr-option',`선택한 옵션: ${r.option}`)); article.append(node('p','rr-body',r.body));
-      if(r.photos.length){const media=node('div','rr-media');r.photos.forEach((u,i)=>media.append(picture(u,`후기 사진 ${i+1} 크게 보기`)));article.append(media);} return article;}
-    function add(){const next=sorted.slice(visible,visible+10);next.forEach(r=>list.append(card(r)));visible+=next.length;more.hidden=visible>=sorted.length;more.textContent=`후기 더 보기 (${fmt(visible)}/${fmt(sorted.length)})`;live.textContent=`후기 ${fmt(sorted.length)}개 중 ${fmt(visible)}개 표시`;}
+      if(r.option)article.append(node('p','rr-option',`선택한 옵션: ${r.option}`)); article.append(reviewBody(r.body));
+      if(r.photos.length)article.append(cardPhotos(r.photos)); return article;}
+    function add(){const next=sorted.slice(visible,visible+10);next.forEach(r=>list.append(card(r)));updateBodyClamps();visible+=next.length;more.hidden=visible>=sorted.length;more.textContent=`후기 더 보기 (${fmt(visible)}/${fmt(sorted.length)})`;live.textContent=`후기 ${fmt(sorted.length)}개 중 ${fmt(visible)}개 표시`;}
     function reset(){sorted=rows.filter(r=>year.value==='전체 연도'||String(r.year)===year.value).sort((a,b)=>(sort.value==='recommend'?recommendation(a,b):sort.value==='rating'?b.rating-a.rating:sort.value==='photo'?Number(!!b.photos.length)-Number(!!a.photos.length):0)||b.when-a.when||String(b.id).localeCompare(String(a.id))); list.replaceChildren();visible=0;if(!sorted.length)list.append(node('p','rr-empty','표시할 후기가 없어요.'));add();}
     sort.addEventListener('change',reset);year.addEventListener('change',reset);more.addEventListener('click',add);reset();
   }
