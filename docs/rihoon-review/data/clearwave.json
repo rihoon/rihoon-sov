@@ -1,7 +1,7 @@
 {
   "group_id": "clearwave",
   "name": "클리어웨이브 투명포스터 벽걸이 달력",
-  "collected_at": "2026-12-14T07:36:36.499Z",
+  "collected_at": "2026-12-15T21:33:25.578Z",
   "pinned": [
     "13845673620|2026-11-06T16:27:22.050+00:00|dmst******",
     "12570095093|2025-11-13T11:01:30.485+00:00|alzl****",
@@ -15,6 +15,20 @@
     "12570095093|2025-11-27T15:11:49.726+00:00|dmst******"
   ],
   "reviews": [
+    {
+      "year": 2027,
+      "product_no": "13845673620",
+      "source": "smartstore",
+      "rating": 5,
+      "date": "2026-12-15T05:05:54.246+00:00",
+      "author": "avee******",
+      "photos": [
+        "https://phinf.pstatic.net/checkout.phinf/20261215_75/1797311123642PuaaV_JPEG/20261214_204935.jpg"
+      ],
+      "id": "후기-923",
+      "body": "예쁜데 냉장고에 붙여 사용하기엔 좀 더 큰 사이즈가 좋을 것 같아요.",
+      "option": null
+    },
     {
       "year": 2027,
       "product_no": "13845673620",
@@ -14008,15 +14022,15 @@
     }
   ],
   "summary": {
-    "review_count": 1027,
+    "review_count": 1028,
     "average_rating": 4.88,
     "rating_distribution": {
       "1": 1,
       "2": 1,
       "3": 19,
       "4": 77,
-      "5": 929
+      "5": 930
     },
-    "photo_review_count": 715
+    "photo_review_count": 716
   }
 }
