@@ -22,6 +22,58 @@
     if (!response.ok) throw Error(response.status);
     return response.json();
   };
+  function syncProductRating({ratingValue, reviewCount}) {
+    if (!Number.isFinite(ratingValue) || ratingValue < 1 || ratingValue > 5 || !Number.isSafeInteger(reviewCount) || reviewCount < 1) return;
+    const selector = 'script[type="application/ld+json"]';
+    const expected = {'@type':'AggregateRating', ratingValue, reviewCount, bestRating:5, worstRating:1};
+    const fields = Object.keys(expected);
+    const isProduct = item => [item?.['@type']].flat().some(type =>
+      typeof type === 'string' && /^(?:https?:\/\/schema\.org\/)?(?:Product|ProductGroup)$/.test(type));
+    function fix(element) {
+      if (!element.isConnected || !element.matches(selector)) return;
+      let data;
+      try { data = JSON.parse(element.textContent); } catch { return; }
+      let changed = false;
+      // Only the root products: never walk hasVariant, offers or other nested objects.
+      for (const item of Array.isArray(data) ? data : [data]) {
+        if (!isProduct(item)) continue;
+        const current = item.aggregateRating;
+        if (current && Object.keys(current).length === fields.length && fields.every(key => current[key] === expected[key])) continue;
+        item.aggregateRating = expected;
+        changed = true;
+      }
+      if (changed) element.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
+    }
+    const watched = new WeakSet();
+    const edits = new MutationObserver(changes => {
+      const touched = new Set(changes.map(({target}) => target.nodeType === 1 ? target : target.parentElement));
+      for (const element of touched) if (element) fix(element);
+    });
+    function watch(element) {
+      if (!watched.has(element)) {
+        edits.observe(element, {childList:true, characterData:true, subtree:true});
+        watched.add(element);
+      }
+      fix(element);
+    }
+    const added = new MutationObserver(changes => {
+      for (const change of changes) {
+        if (change.type === 'attributes') {
+          if (change.target.matches(selector)) watch(change.target);
+          continue;
+        }
+        for (const element of change.addedNodes) {
+          if (element.nodeType !== 1) continue;
+          if (element.matches(selector)) watch(element);
+          element.querySelectorAll(selector).forEach(watch);
+        }
+      }
+    });
+    for (const root of [document.head, document.body]) {
+      if (root) added.observe(root, {childList:true, subtree:true, attributes:true, attributeFilter:['type']});
+    }
+    document.querySelectorAll(selector).forEach(watch);
+  }
   function hideCremaList() {
     const section = mount.closest('#prdReview');
     if (!section) return;
@@ -140,6 +192,7 @@
     function add(){const next=sorted.slice(visible,visible+10);next.forEach(r=>list.append(card(r)));updateBodyClamps();visible+=next.length;more.hidden=visible>=sorted.length;more.textContent=`후기 더 보기 (${fmt(visible)}/${fmt(sorted.length)})`;live.textContent=`후기 ${fmt(sorted.length)}개 중 ${fmt(visible)}개 표시`;}
     function reset(){sorted=rows.filter(r=>year.value==='전체 연도'||String(r.year)===year.value).sort((a,b)=>(sort.value==='recommend'?recommendation(a,b):sort.value==='rating'?b.rating-a.rating:sort.value==='photo'?Number(!!b.photos.length)-Number(!!a.photos.length):0)||b.when-a.when||String(b.id).localeCompare(String(a.id))); list.replaceChildren();visible=0;if(!sorted.length)list.append(node('p','rr-empty','표시할 후기가 없어요.'));add();}
     sort.addEventListener('change',reset);year.addEventListener('change',reset);more.addEventListener('click',add);reset();
+    return {ratingValue:Number(avg), reviewCount:rows.length};
   }
   if (auto) {
     (async () => {
@@ -156,8 +209,9 @@
       if (!Array.isArray(data?.reviews) || !data.reviews.some(r => Number.isInteger(r?.rating) && r.rating >= 1 && r.rating <= 5 && typeof r.body === 'string' && r.body.trim())) return;
       await readyStyle();
       mount.classList.add('rr');
-      start(data);
+      const aggregate = start(data);
       hideCremaList();
+      syncProductRating(aggregate);
     })().catch(() => {
       mount.classList.remove('rr');
       mount.replaceChildren();
