@@ -103,10 +103,25 @@
   const reviewKey = r => [r.product_no,r.date,r.author].join('|');
   const normalRows = data => (Array.isArray(data.reviews)?data.reviews:[]).filter(r=>Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5&&r.body).map(r=>({...r,photos:Array.isArray(r.photos)?r.photos.map(imageUrl).filter(Boolean):[],when:Date.parse(r.date)||0}));
   function fullList(data) {
-    const pinned = new Map((Array.isArray(data.pinned)?data.pinned:[]).map((key,index)=>[key,index]));
+    const order = Array.isArray(data.pinned)?data.pinned:[];
+    const pinned = new Map(order.map((key,index)=>[key,index]));
     const rank = r => pinned.get(reviewKey(r)) ?? pinned.size;
+    const galleryRank = r => pinned.get(reviewKey(r)) ?? order.length;
     const recommendation = (a,b) => (rank(a)-rank(b)) || Number(b.rating===5)-Number(a.rating===5) || Number(b.photos.length>0)-Number(a.photos.length>0) || b.body.trim().length-a.body.trim().length;
-    return {rows:normalRows(data), recommendation};
+    return {rows:normalRows(data), recommendation, galleryRank};
+  }
+  function fullGallery(photos, galleryHidden, rank) {
+    const hidden = new Set((Array.isArray(galleryHidden)?galleryHidden:[]).map(imageUrl).filter(Boolean));
+    const seen = new Set();
+    const gallery = [];
+    for (const r of photos.sort((a,b)=>(rank(a)-rank(b)) || b.when-a.when)) {
+      const key = reviewKey(r), photo = r.photos[0];
+      if (hidden.has(photo) || seen.has(key)) continue;
+      seen.add(key);
+      gallery.push({year:r.year,photo});
+      if (gallery.length===14) break;
+    }
+    return gallery;
   }
   const allFile = group => `data/${group}.json`;
   function isHead(data, group) {
@@ -116,7 +131,7 @@
       typeof data.average_rating==='string' && /^[0-5]\.\d{2}$/.test(data.average_rating) &&
       Array.isArray(d) && d.length===6 && d[0]===0 && d.every(v=>Number.isSafeInteger(v)&&v>=0) &&
       d.reduce((s,v)=>s+v,0)===n && (n?(d.reduce((s,v,i)=>s+i*v,0)/n).toFixed(2):'0.00')===data.average_rating &&
-      Array.isArray(data.years) && Array.isArray(data.gallery) && data.gallery.length===Math.min(p,14) &&
+      Array.isArray(data.years) && Array.isArray(data.gallery) && data.gallery.length<=Math.min(p,14) &&
       data.gallery.every(r=>imageUrl(r?.photo)) && Array.isArray(data.reviews) && data.reviews.length===Math.min(n,30) &&
       data.reviews.every(r=>r && Number.isInteger(r.rating)&&r.rating>=1&&r.rating<=5&&typeof r.body==='string'&&r.body&&Array.isArray(r.photos));
   }
@@ -135,8 +150,9 @@
     if (!head) rows.forEach(r=>dist[r.rating]++);
     const avg = head ? data.average_rating : total ? (rows.reduce((s,r)=>s+r.rating,0)/total).toFixed(2) : '0.00';
     const years = head ? data.years : [...new Set(rows.map(r=>r.year).filter(Boolean))].sort((a,b)=>b-a);
-    const photos = head ? data.gallery : rows.filter(r=>r.photos.length).sort((a,b)=>b.when-a.when);
+    const photos = head ? null : rows.filter(r=>r.photos.length);
     const photoCount = head ? data.photo_review_count : photos.length;
+    const galleryPhotos = head ? data.gallery : fullGallery(photos,data.gallery_hidden,full.galleryRank);
     const heading=node('h2','rr-title','구매 후기'); const count=node('span','rr-count',fmt(total)); heading.append(count);
     const note=data.preview_note?node('p','rr-notice',data.preview_note):null;
     const summary=node('div','rr-summary'); const score=node('div','rr-score');
@@ -145,7 +161,7 @@
     for(let i=5;i>=1;i--){ const line=node('div','rr-bar'); const progress=node('progress'); progress.max=total||1; progress.value=dist[i]; progress.setAttribute('aria-label',`${i}점 후기 ${dist[i]}개`); line.append(node('span','',`${i}점`),progress,node('span','rr-bar-n',fmt(dist[i]))); bars.append(line); } summary.append(bars);
     const gallery=node('section','rr-gallery'); const galleryTitle=node('h3','','포토 후기'); galleryTitle.append(node('span','rr-count',fmt(photoCount)));
     const strip=node('div','rr-strip'); strip.tabIndex=0; strip.setAttribute('role','region'); strip.setAttribute('aria-label','포토 후기 사진 목록');
-    for(const r of photos.slice(0,14))strip.append(picture(head ? r.photo : r.photos[0],`${r.year||''}년 제품 후기 사진 크게 보기`));
+    for(const r of galleryPhotos)strip.append(picture(r.photo,`${r.year||''}년 제품 후기 사진 크게 보기`));
     gallery.append(galleryTitle,photoCount?strip:node('p','rr-caption','등록된 포토 후기가 없어요.'));
     const controls=node('div','rr-controls'); const sort=node('select'); sort.setAttribute('aria-label','후기 정렬');
     for(const [id,label] of [['recommend','추천순'],['new','최신순'],['rating','별점순'],['photo','포토 먼저']]){const opt=node('option','',label);opt.value=id;sort.append(opt);}
