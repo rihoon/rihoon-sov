@@ -15,6 +15,7 @@
   "548": "retro-calendar",
   "553": "want-to-say",
   "554": "undermonitor",
+  "555": "calendar-sticker-set",
   "556": "story-diary",
   "562": "office-life-weekly",
   "566": "clearwave",
@@ -29,6 +30,7 @@
   "1190": "want-to-say",
   "1192": "undermonitor",
   "1193": "story-twist-pen",
+  "1195": "calendar-sticker-set",
   "1196": "jaksim-ilnyeon",
   "1197": "lying-gombu",
   "1198": "story-diary",
@@ -46,6 +48,7 @@
   "1402": "retro-calendar",
   "1408": "want-to-say",
   "1443": "jaksim-ilnyeon",
+  "1444": "calendar-sticker-set",
   "1448": "i-like-weekly",
   "1452": "undermonitor",
   "1454": "lying-gombu",
@@ -62,6 +65,7 @@
   "1579": "retro-calendar",
   "1580": "retro-calendar",
   "1581": "jaksim-ilnyeon",
+  "1582": "calendar-sticker-set",
   "1599": "want-to-say",
   "1603": "i-like-weekly",
   "1604": "undermonitor",
@@ -74,5 +78,6 @@
   "1638": "category-oneul",
   "1639": "oneul-gongbu",
   "1640": "classic-oneul-sseuim",
-  "1644": "oneul-gieok"
+  "1644": "oneul-gieok",
+  "1653": "oneul-gieok-monthly-five-year"
 }
