@@ -1,8 +1,15 @@
 {
  "handle": "rihoon",
  "url": "https://www.instagram.com/rihoon/",
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "items": [
+  {
+   "img": "https://rihoon.github.io/rihoon-sov/insta/DhU1LPBmOTk.jpg",
+   "link": "https://www.instagram.com/p/DhU1LPBmOTk/",
+   "type": "FEED",
+   "date": "2026-12-24",
+   "ratio": "3:4"
+  },
   {
    "img": "https://rihoon.github.io/rihoon-sov/insta/DhSQd-IBBVl.jpg",
    "link": "https://www.instagram.com/reel/DhSQd-IBBVl/",
@@ -36,13 +43,6 @@
    "link": "https://www.instagram.com/reel/DhAQUVAxhGS/",
    "type": "REELS",
    "date": "2026-12-16",
-   "ratio": "3:4"
-  },
-  {
-   "img": "https://rihoon.github.io/rihoon-sov/insta/Dg7IqBPGNAv.jpg",
-   "link": "https://www.instagram.com/p/Dg7IqBPGNAv/",
-   "type": "FEED",
-   "date": "2026-12-14",
    "ratio": "3:4"
   }
  ],
