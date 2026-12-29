@@ -34,13 +34,16 @@
       let data;
       try { data = JSON.parse(element.textContent); } catch { return; }
       let changed = false;
-      // Only the root products: never walk hasVariant, offers or other nested objects.
+      // Root products, plus hasVariant items that already carry a rating (reviews are shared by every option).
+      const same = current => current && Object.keys(current).length === fields.length && fields.every(key => current[key] === expected[key]);
       for (const item of Array.isArray(data) ? data : [data]) {
         if (!isProduct(item)) continue;
-        const current = item.aggregateRating;
-        if (current && Object.keys(current).length === fields.length && fields.every(key => current[key] === expected[key])) continue;
-        item.aggregateRating = expected;
-        changed = true;
+        if (!same(item.aggregateRating)) { item.aggregateRating = {...expected}; changed = true; }
+        if (Array.isArray(item.hasVariant)) for (const variant of item.hasVariant) {
+          if (!variant || typeof variant !== 'object' || !variant.aggregateRating || same(variant.aggregateRating)) continue;
+          variant.aggregateRating = {...expected};
+          changed = true;
+        }
       }
       if (changed) element.textContent = JSON.stringify(data).replace(/</g, '\\u003c');
     }
