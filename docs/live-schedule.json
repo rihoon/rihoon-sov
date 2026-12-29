@@ -122,5 +122,106 @@
   ],
   "url": "",
   "holiday": false
+ },
+ {
+  "date": "2027-01-01",
+  "title": "신정",
+  "desc": "",
+  "sale": "",
+  "media": [
+   "공휴일"
+  ],
+  "url": "",
+  "holiday": true
+ },
+ {
+  "date": "2027-01-05",
+  "title": "2027 클래식 오늘쓰임, 오늘공부",
+  "desc": "",
+  "sale": "30%",
+  "media": [
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
+ },
+ {
+  "date": "2027-01-07",
+  "title": "홈페이지 다이어리",
+  "desc": "",
+  "sale": "1+1",
+  "media": [
+   "신제품",
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
+ },
+ {
+  "date": "2027-01-12",
+  "title": "2027 가르치며배우며 날짜형A5,B6",
+  "desc": "",
+  "sale": "30%",
+  "media": [
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
+ },
+ {
+  "date": "2027-01-14",
+  "title": "[일주일]아이라이크 다이어리",
+  "desc": "",
+  "sale": "20%",
+  "media": [
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
+ },
+ {
+  "date": "2027-01-19",
+  "title": "스티커 모음",
+  "desc": "",
+  "sale": "30%",
+  "media": [
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
+ },
+ {
+  "date": "2027-01-21",
+  "title": "[일주일]회사생활 다이어리",
+  "desc": "",
+  "sale": "20%",
+  "media": [
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
+ },
+ {
+  "date": "2027-01-26",
+  "title": "초등모음",
+  "desc": "",
+  "sale": "30%",
+  "media": [
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
+ },
+ {
+  "date": "2027-01-28",
+  "title": "2027 대학생활 (1학기)",
+  "desc": "",
+  "sale": "1+1",
+  "media": [
+   "신제품",
+   "네이버 라이브"
+  ],
+  "url": "",
+  "holiday": false
  }
 ]
