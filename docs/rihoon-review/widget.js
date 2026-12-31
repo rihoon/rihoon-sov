@@ -97,7 +97,7 @@
   const dateFormat = new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
   const displayDate = when => dateFormat.formatToParts(when).filter(part=>part.type!=='literal').map(part=>part.value).join('.');
   const stars = (rating, cls) => { const n = node('span', cls); const filled=Math.round(rating); n.append(node('span','','★'.repeat(filled)),node('span','rr-stars-empty','☆'.repeat(5-filled))); n.setAttribute('role','img'); n.setAttribute('aria-label', `5점 만점에 ${rating}점`); return n; };
-  const imageUrl = input => { try { const u = new URL(input); return u.protocol === 'https:' && (/(^|\.)pstatic\.net$/.test(u.hostname) || /^assets\d*\.cre\.ma$/.test(u.hostname)) ? u.href : null; } catch { return null; } };
+  const imageUrl = input => { try { const u = new URL(input); return u.protocol === 'https:' && (/(^|\.)pstatic\.net$/.test(u.hostname) || /^assets\d*\.cre\.ma$/.test(u.hostname) || (u.hostname === 'rihoon.github.io' && u.pathname.startsWith('/rihoon-sov/rihoon-review/media/crema/') && !u.search && !u.hash)) ? u.href : null; } catch { return null; } };
   function picture(url, label) {
     const link = node('a','rr-photo'); link.href=url; link.target='_blank'; link.rel='noopener noreferrer'; link.setAttribute('aria-label',label);
     const img=node('img'); img.alt=label; img.loading='lazy'; img.decoding='async'; img.referrerPolicy='no-referrer';
